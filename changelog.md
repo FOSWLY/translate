@@ -1,3 +1,13 @@
+# 1.12.0
+
+## Lib
+
+- Added support Deepl API (only with API key)
+
+## Workspace
+
+- Bump depends
+
 # 1.11.0
 
 ## Lib

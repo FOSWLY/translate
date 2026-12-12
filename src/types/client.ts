@@ -43,6 +43,12 @@ export enum TranslationService {
    * Detect limit is 6k chars
    */
   operaaria = "operaaria",
+  /**
+   * Translate limit is 128KiB per request
+   *
+   * Detect limit is unknown
+   */
+  deeplapi = "deeplapi",
 }
 
 export type TranslationOpts = {

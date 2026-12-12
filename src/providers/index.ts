@@ -9,6 +9,7 @@ import MSEdgeTranslateProvider from "./msedge";
 import BingTranslateProvider from "./bing";
 import LibreTranslateProvider from "./libretranslate";
 import OperaAriaProvider from "./operaaria";
+import DeepleAPIProvider from "./deeplapi";
 
 export { default as BaseProvider } from "./base";
 export { default as YandexBrowserProvider } from "./yandexbrowser";
@@ -19,6 +20,7 @@ export { default as MSEdgeTranslateProvider } from "./msedge";
 export { default as BingTranslateProvider } from "./bing";
 export { default as LibreTranslateProvider } from "./libretranslate";
 export { default as OperaAriaProvider } from "./operaaria";
+export { default as DeepleAPIProvider } from "./deeplapi";
 
 export const availableProviders = {
   [TranslationService.yandexbrowser]: YandexBrowserProvider,
@@ -29,6 +31,7 @@ export const availableProviders = {
   [TranslationService.bing]: BingTranslateProvider,
   [TranslationService.libretranslate]: LibreTranslateProvider,
   [TranslationService.operaaria]: OperaAriaProvider,
+  [TranslationService.deeplapi]: DeepleAPIProvider,
 };
 
 export type AvailableTranslationProviders = typeof availableProviders;

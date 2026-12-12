@@ -55,6 +55,7 @@ You can see more code examples [here](https://github.com/FOSWLY/translate/tree/m
 | ✅     | Bing              | Translate<br>Detect<br>GetLangs | 1k chars/req<br>1k chars/req   |
 | ✅     | LibreTranslate\*² | Translate<br>Detect<br>GetLangs | 2k chars/req<br>2k chars/req   |
 | ⚠️     | OperaAria\*³      | Translate<br>Detect<br>GetLangs | 1k chars/req<br>6k chars/req   |
+| 💰     | DeeplAPI          | Translate<br>Detect<br>GetLangs | 128KiB/req                     |
 
 \*¹ - translation using YandexGPT only works for the en-ru pair, For all other cases, a translation similar to YandexTranslate is used
 
