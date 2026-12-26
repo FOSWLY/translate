@@ -6,7 +6,6 @@ import { phrase, secondPhrase } from "./data";
 const translationClient = new TranslationClient({
   service: TranslationService.deeplapi,
   apiKey: process.env.DEEPL_API_KEY,
-  apiUrl: "https://api-free.deepl.com/",
 });
 
 describe("translate", () => {

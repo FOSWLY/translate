@@ -2,7 +2,9 @@
 
 ## Lib
 
-- Fixed `//` in DeeplAPI paths
+- Added auto route Deepl API for free users based on api key
+- Fixed `//` in Deepl API paths
+- Fixed usage `DetectError` for all methods in DeeplAPIProvider
 
 ## Workspace
 

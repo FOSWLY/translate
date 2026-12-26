@@ -18,12 +18,18 @@ import {
   LanguageItem,
   TranslationOpts,
 } from "@/types/providers/deeplapi";
-import { DetectError, ProviderError } from "@/errors";
+import {
+  DetectError,
+  GetLangsError,
+  ProviderError,
+  TranslateError,
+} from "@/errors";
 
 /**
  * limit is 128KiB per request
  */
 export default class DeeplAPIProvider extends BaseProvider {
+  freeApiUrl = "https://api-free.deepl.com";
   apiUrlPlaceholder = "https://api.deepl.com";
   originPlaceholder = "https://api.deepl.com";
   headers = {
@@ -34,6 +40,27 @@ export default class DeeplAPIProvider extends BaseProvider {
   constructor(options: BaseProviderOpts = {}) {
     super(options);
     this.updateData(options);
+  }
+
+  // https://github.com/DeepL/deepl-rust/blob/main/src/auth.rs
+  static isFreeApiKey(apiKey: string) {
+    return apiKey.endsWith(":fx");
+  }
+
+  /**
+   * get api url based on api key
+   */
+  getKeyBasedApiUrl() {
+    // ignore for custom api url
+    if (this.apiUrl !== this.apiUrlPlaceholder) {
+      return this.apiUrl;
+    }
+
+    if (DeeplAPIProvider.isFreeApiKey(this.apiKey ?? "")) {
+      return this.freeApiUrl;
+    }
+
+    return this.apiUrlPlaceholder;
   }
 
   getOpts(
@@ -71,7 +98,10 @@ export default class DeeplAPIProvider extends BaseProvider {
     const options = this.getOpts(body, headers, method);
 
     try {
-      const res = await this.fetch(`${this.apiUrl}${path}`, options);
+      const res = await this.fetch(
+        `${this.getKeyBasedApiUrl()}${path}`,
+        options,
+      );
       if (path === "/v3/detect/language" && res.status === 404) {
         throw new ProviderError(
           "Language detection isn't available for your DeepL API key",
@@ -117,7 +147,7 @@ export default class DeeplAPIProvider extends BaseProvider {
       JSON.stringify(options),
     );
     if (!this.isSuccessProviderRes<DeepleTranslationResponse>(res)) {
-      throw new DetectError(res.data);
+      throw new TranslateError(res.data);
     }
 
     return res.data;
@@ -172,7 +202,7 @@ export default class DeeplAPIProvider extends BaseProvider {
       "GET",
     );
     if (!this.isSuccessProviderRes<LanguageItem[]>(res)) {
-      throw new DetectError(res.data);
+      throw new GetLangsError(res.data);
     }
 
     return res.data;
