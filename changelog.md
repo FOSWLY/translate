@@ -1,3 +1,13 @@
+# 1.12.1
+
+## Lib
+
+- Fixed `//` in DeeplAPI paths
+
+## Workspace
+
+- Bump depends
+
 # 1.12.0
 
 ## Lib

@@ -24,7 +24,7 @@ import { DetectError, ProviderError } from "@/errors";
  * limit is 128KiB per request
  */
 export default class DeeplAPIProvider extends BaseProvider {
-  apiUrlPlaceholder = "https://api.deepl.com/";
+  apiUrlPlaceholder = "https://api.deepl.com";
   originPlaceholder = "https://api.deepl.com";
   headers = {
     "Content-Type": "application/json",
