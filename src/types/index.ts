@@ -6,3 +6,4 @@ export * as YandexTranslateProviderType from "./providers/yandextranslate";
 export * as MSEdgeProviderType from "./providers/msedge";
 export * as BingProviderType from "./providers/bing";
 export * as LibreTranslateProviderType from "./providers/libretranslate";
+export * as GoogleProviderType from "./providers/google";

@@ -117,7 +117,7 @@ export default class LibreTranslateProvider extends BaseProvider {
       );
     }
 
-    const options = this.getOpts(undefined, undefined, "GET");
+    const options = this.getOpts(undefined, { Cookie: "r=1" }, "GET");
     const res = await this.fetch(
       `${this.apiUrl}/js/app.js?v=${this.LIBRE_APP_VER}`,
       options,

@@ -1,3 +1,9 @@
+# 1.13.0
+
+## Lib
+
+- Added support Google Translate provider
+
 # 1.12.1
 
 ## Lib

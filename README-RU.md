@@ -56,6 +56,7 @@ const langs = await client.getLangs();
 | ✅     | LibreTranslate\*² | Translate<br>Detect<br>GetLangs | 2k chars/req<br>2k chars/req   |
 | ⚠️     | OperaAria\*³      | Translate<br>Detect<br>GetLangs | 1k chars/req<br>6k chars/req   |
 | 💰     | DeeplAPI          | Translate<br>Detect<br>GetLangs | 128KiB/req                     |
+| ✅     | Google            | Translate<br>Detect<br>GetLangs | 5k chars/req<br>5k chars/req   |
 
 \*¹ - перевод с помощью YandexGPT работает только для пары en-ru. Для всех остальных случаев используется перевод аналогичный YandexTranslate
 

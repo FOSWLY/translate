@@ -49,6 +49,10 @@ export enum TranslationService {
    * Detect limit is unknown
    */
   deeplapi = "deeplapi",
+  /**
+   * The total limit of characters per request is 5k chars
+   */
+  google = "google",
 }
 
 export type TranslationOpts = {
