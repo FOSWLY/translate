@@ -13,11 +13,14 @@ describe("translate", () => {
     const res = await translationClient.translate(phrase);
     expect(res.lang).toEqual("en-ru");
     expect(res.translations.length).toEqual(1);
+    expect(res.translations[0]).toMatch(/[\u0400-\u04FF]/);
   });
   test("translate multi phrases", async () => {
     const res = await translationClient.translate([phrase, secondPhrase]);
     expect(res.lang).toEqual("en-ru");
     expect(res.translations.length).toEqual(2);
+    expect(res.translations[0]).toMatch(/[\u0400-\u04FF]/);
+    expect(res.translations[1]).toMatch(/[\u0400-\u04FF]/);
   });
 });
 

@@ -18,12 +18,11 @@ import {
 } from "@/types/providers/libretranslate";
 import { GetLangsError, ProviderError, TranslateError } from "@/errors";
 import { getTimestamp } from "@/utils/utils";
-import { generateUUIDv4 } from "@/utils/secure";
 
 export default class LibreTranslateProvider extends BaseProvider {
   apiUrlPlaceholder = "https://libretranslate.com";
   originPlaceholder = "https://libretranslate.com";
-  LIBRE_APP_VER = "1.9.6";
+  LIBRE_APP_VER = "1.10.0";
 
   headers = {
     "User-Agent":
@@ -150,8 +149,7 @@ export default class LibreTranslateProvider extends BaseProvider {
     const sessionCookie = cookies.find((cookie) =>
       cookie.startsWith("session="),
     );
-    const sessionId =
-      sessionCookie?.split(";")[0].split("=")[1] ?? generateUUIDv4();
+    const sessionId = sessionCookie?.split(";")[0].split("=")[1] ?? "";
 
     // oxlint-disable-next-line no-eval
     const token = atob(eval(evalLine) as string);
@@ -210,7 +208,7 @@ export default class LibreTranslateProvider extends BaseProvider {
     if (this.allowUnsafeEval && this.apiUrl === this.apiUrlPlaceholder) {
       const { token, sessionId } = await this.getSession();
       body.append("secret", token);
-      headers.Cookie = `r=1; session=${sessionId}`;
+      headers.Cookie = sessionId ? `r=1; session=${sessionId}` : "r=1";
       const search = new URLSearchParams({
         source: fromLang,
         target: toLang,
