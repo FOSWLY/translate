@@ -6,6 +6,10 @@
 - Fixed Opera Aria provider
 - Fixed Libre Translate provider (session secret request and stable cookie fingerprint)
 
+## Workspace
+
+- Bump depends
+
 # 1.12.1
 
 ## Lib
