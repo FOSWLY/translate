@@ -27,7 +27,7 @@ export type TokenRequestData = {
       auth_token: string;
       grant_type: "auth_token";
       scope: "ALL" | TokenScope;
-      device_name: string;
+      device_name?: string;
     }
   | {
       refresh_token: string;
@@ -86,6 +86,21 @@ export type FailedDetailResponse = {
 };
 
 export type FailedResponse = FailedErrorResponse | FailedDetailResponse;
+
+export type ChatStreamResponse = {
+  response_type?: string;
+  response?: {
+    content_type?: string;
+    message?: string;
+    links?: unknown[];
+  };
+  throttling?: {
+    requests_available?: number;
+    requests_max?: number;
+  };
+  error?: string | { message?: string; code?: string };
+  detail?: string;
+};
 
 export type ChatResponse = {
   // ends with \n

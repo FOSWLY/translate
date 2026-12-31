@@ -38,9 +38,11 @@ export enum TranslationService {
    */
   libretranslate = "libretranslate",
   /**
-   * Translate limit is 1k chars
+   * Translate limit is 64k chars
    *
-   * Detect limit is 6k chars
+   * Detect limit is 64k chars
+   *
+   * Responses may be delayed because translation is performed by a neural network
    */
   operaaria = "operaaria",
   /**

@@ -54,7 +54,7 @@ const langs = await client.getLangs();
 | ✅     | MSEdge            | Translate<br>Detect<br>GetLangs | 50k chars/req<br>50k chars/req |
 | ✅     | Bing              | Translate<br>Detect<br>GetLangs | 1k chars/req<br>1k chars/req   |
 | ✅     | LibreTranslate\*² | Translate<br>Detect<br>GetLangs | 2k chars/req<br>2k chars/req   |
-| ⚠️     | OperaAria\*³      | Translate<br>Detect<br>GetLangs | 1k chars/req<br>6k chars/req   |
+| ⚠️     | OperaAria\*³      | Translate<br>Detect<br>GetLangs | 64k chars/req<br>64k chars/req |
 | 💰     | DeeplAPI          | Translate<br>Detect<br>GetLangs | 128KiB/req                     |
 | ✅     | Google            | Translate<br>Detect<br>GetLangs | 5k chars/req<br>5k chars/req   |
 
@@ -62,7 +62,7 @@ const langs = await client.getLangs();
 
 \*² - по умолчанию получение секретного ключа отключено. Пожалуйста установите `apiKey` или включите `allowUnsafeEval` при создании клиента. С `allowUnsafeEval` часть запросов может заканчиваться ошибкой, видимо из-за каких-то жестких рейтлимитов на стороне сервиса
 
-\*³ - перевод с помощью OperaAria запрещает некоторые запрещенные темы, а так же имеет гео-ограничения для части стран. Перевод выполняется с помощью нейросети и может возвращать неожиданный результат. Последний раз тестировалось в 2025 году
+\*³ - перевод с помощью OperaAria запрещает некоторые запрещенные темы, имеет гео-ограничения для части стран. Перевод выполняется с помощью нейросети, поэтому ответ может приходить с задержкой и возвращать неожиданный результат.
 
 ## Сборка
 

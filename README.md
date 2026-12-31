@@ -54,7 +54,7 @@ You can see more code examples [here](https://github.com/FOSWLY/translate/tree/m
 | ✅     | MSEdge            | Translate<br>Detect<br>GetLangs | 50k chars/req<br>50k chars/req |
 | ✅     | Bing              | Translate<br>Detect<br>GetLangs | 1k chars/req<br>1k chars/req   |
 | ✅     | LibreTranslate\*² | Translate<br>Detect<br>GetLangs | 2k chars/req<br>2k chars/req   |
-| ⚠️     | OperaAria\*³      | Translate<br>Detect<br>GetLangs | 1k chars/req<br>6k chars/req   |
+| ⚠️     | OperaAria\*³      | Translate<br>Detect<br>GetLangs | 64k chars/req<br>64k chars/req |
 | 💰     | DeeplAPI          | Translate<br>Detect<br>GetLangs | 128KiB/req                     |
 | ✅     | Google            | Translate<br>Detect<br>GetLangs | 5k chars/req<br>5k chars/req   |
 
@@ -62,7 +62,7 @@ You can see more code examples [here](https://github.com/FOSWLY/translate/tree/m
 
 \*² - by default, obtaining a secret key is disabled. Please install `apiKey` or enable `allowUnsafeEval` when creating the client. With `allowUnsafeEval` some requests may result in an error, probably due to some hard limits on the service side
 
-\*³ - translation using OperaAria prohibits the translation of certain forbidden topics and also has geo-restrictions for some countries. The translation is performed using a neural network and may return unexpected results. Last tests will be conducted in 2025 year
+\*³ - translation using OperaAria prohibits the translation of certain forbidden topics, has geo-restrictions for some countries. The translation is performed using a neural network, so responses may be delayed and may return unexpected results.
 
 ## Build
 

@@ -3,6 +3,7 @@
 ## Lib
 
 - Added support Google Translate provider
+- Fixed Opera Aria provider
 - Fixed Libre Translate provider (session secret request and stable cookie fingerprint)
 
 # 1.12.1

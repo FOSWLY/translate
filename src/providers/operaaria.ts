@@ -14,7 +14,7 @@ import { ProviderError } from "@/errors";
 import { getTimestamp } from "@/utils/utils";
 import {
   AuthTokenData,
-  ChatResponse,
+  ChatStreamResponse,
   FailedDetailResponse,
   FailedErrorResponse,
   FailedResponse,
@@ -22,24 +22,30 @@ import {
   TokenFullResponseData,
   TokenRequestData,
   TokenResponseData,
-  TranslateSuccessResponse,
 } from "@/types/providers/operaaria";
-import { randomBase64, randomDeviceName } from "@/utils/secure";
+import { randomBase64 } from "@/utils/secure";
 
 const DEFAULT_REQUEST_COUNT = 9999999;
+const AUTH_HEADERS = {
+  "User-Agent": "okhttp/5.3.2",
+  "x-requested-with": "XMLHttpRequest",
+  "x-opera-client-cache": "1",
+};
 
 export default class OperaAriaProvider extends BaseProvider {
   apiUrlPlaceholder = "https://composer.opera-api.com";
   originPlaceholder = "chrome-extension://igpdmclhhlcpoindmhkhillbfhdgoegm";
-  accountsUrl = "https://accounts.opera.com";
+  accountsUrl = "https://oauth2.opera-api.com";
   authUrl = "https://auth.opera.com";
   headers = {
-    "content-type": "application/json",
+    "Content-Type": "application/json",
     "User-Agent":
       "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 OPR/134.0.0.0",
   };
+  clientId = "opera_gx-client";
+  signupClientId = "opera_gx";
   clientSecret =
-    "p3qX12F3v7Nxu+wOarmRwIMbtDGJm0+jj2ngSx6d05Z4c+2heqm3Ttuilcxdflqv";
+    "QyZbrAGWtLwsInvhmVmdJcY8HrejkzmPBd1hg3JIylMejn4cpJfZQMvwtA2IE4qA";
   requestsAvailable = DEFAULT_REQUEST_COUNT;
 
   session?: Session;
@@ -63,6 +69,36 @@ export default class OperaAriaProvider extends BaseProvider {
 
     this.session = await this.refreshSession();
     return this.session;
+  }
+
+  async retryFetch<T>(
+    url: string,
+    options: Record<string, unknown>,
+    timeout: number,
+    attempts: number,
+    handler: (res: Response) => Promise<T>,
+  ): Promise<T> {
+    let lastError: unknown;
+
+    for (let attempt = 0; attempt < attempts; attempt++) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), timeout);
+
+      try {
+        const res = await this.fetch(url, {
+          ...options,
+          timeout,
+          signal: controller.signal,
+        });
+        return await handler(res);
+      } catch (err) {
+        lastError = err;
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    }
+
+    throw lastError;
   }
 
   getOpts(
@@ -103,7 +139,7 @@ export default class OperaAriaProvider extends BaseProvider {
       return this.accountsUrl;
     }
 
-    return this.apiUrlPlaceholder;
+    return this.apiUrl;
   }
 
   async request<T extends object>(
@@ -115,9 +151,17 @@ export default class OperaAriaProvider extends BaseProvider {
     const options = this.getOpts(body, headers, method);
     try {
       const origin = this.getOriginByPath(path);
-      const res = await this.fetch(`${origin}${path}`, options);
-      const data = (await res.json()) as T;
-      if (this.isErrorRes<T>(res, data)) {
+      const { res, data } = await this.retryFetch(
+        `${origin}${path}`,
+        options,
+        2000,
+        3,
+        async (response) => ({
+          res: response,
+          data: (await response.json()) as T,
+        }),
+      );
+      if (this.isErrorRes(res, data)) {
         throw new ProviderError(
           (data as FailedErrorResponse)?.error ??
             (data as FailedDetailResponse)?.detail ??
@@ -137,6 +181,52 @@ export default class OperaAriaProvider extends BaseProvider {
     }
   }
 
+  async requestRaw(
+    path: string,
+    body?: FormData | string,
+    headers: Record<string, string> = {},
+    method: RequestMethod = "POST",
+  ): Promise<ProviderResponse<string>> {
+    const options = this.getOpts(body, headers, method);
+    try {
+      const origin = this.getOriginByPath(path);
+      const { res, text } = await this.retryFetch(
+        `${origin}${path}`,
+        options,
+        3500,
+        3,
+        async (response) => ({
+          res: response,
+          text: await response.text(),
+        }),
+      );
+      if (res.status > 399) {
+        let message = text || res.statusText;
+        try {
+          const data = JSON.parse(text) as FailedResponse;
+          message =
+            (data as FailedErrorResponse)?.error ??
+            (data as FailedDetailResponse)?.detail ??
+            message;
+        } catch {
+          // Keep raw response text as error message
+        }
+
+        throw new ProviderError(message);
+      }
+
+      return {
+        success: true,
+        data: text,
+      };
+    } catch (err) {
+      return {
+        success: false,
+        data: (err as Error)?.message,
+      };
+    }
+  }
+
   async requestToken<T extends TokenRequestData = TokenRequestData>(
     data: T,
   ): Promise<
@@ -144,12 +234,13 @@ export default class OperaAriaProvider extends BaseProvider {
       ? TokenFullResponseData
       : TokenResponseData
   > {
-    const body = new URLSearchParams(data).toString();
+    const body = new URLSearchParams(data as Record<string, string>).toString();
     const res = await this.request<
       (typeof data)["grant_type"] extends "auth_token"
         ? TokenFullResponseData
         : TokenResponseData
     >("/oauth2/v1/token/", body, {
+      ...AUTH_HEADERS,
       "Content-Type": "application/x-www-form-urlencoded",
     });
     if (!res.success) {
@@ -163,7 +254,7 @@ export default class OperaAriaProvider extends BaseProvider {
 
   async createSession() {
     const initData = await this.requestToken({
-      client_id: "opera_desktop-client",
+      client_id: this.clientId,
       client_secret: this.clientSecret,
       grant_type: "client_credentials",
       scope: "anonymous_account",
@@ -172,10 +263,13 @@ export default class OperaAriaProvider extends BaseProvider {
     const authTokenRes = await this.request<AuthTokenData>(
       "/account/v2/external/anonymous/signup",
       JSON.stringify({
-        client_id: "opera_desktop",
+        client_id: this.signupClientId,
       }),
       {
+        ...AUTH_HEADERS,
         Authorization: `Bearer ${initData.access_token}`,
+        Accept: "application/json",
+        "Content-Type": "application/json; charset=utf-8",
       },
     );
     if (!this.isSuccessProviderRes(authTokenRes)) {
@@ -185,12 +279,10 @@ export default class OperaAriaProvider extends BaseProvider {
 
     const { expires_in, access_token, refresh_token } = await this.requestToken(
       {
-        client_id: "opera_desktop",
+        client_id: this.signupClientId,
         auth_token: authTokenRes.data.token,
         grant_type: "auth_token",
-        scope: "ALL",
-        // fake device name
-        device_name: randomDeviceName().toUpperCase(),
+        scope: "shodan:aria",
       },
     );
 
@@ -210,7 +302,7 @@ export default class OperaAriaProvider extends BaseProvider {
 
     const { refreshToken, encryptionKey } = this.session;
     const { expires_in, access_token } = await this.requestToken({
-      client_id: "opera_desktop",
+      client_id: this.signupClientId,
       refresh_token: refreshToken,
       grant_type: "refresh_token",
       scope: "shodan:aria",
@@ -226,12 +318,103 @@ export default class OperaAriaProvider extends BaseProvider {
     };
   }
 
+  parseStreamMessage(text: string) {
+    let message = "";
+    let hasStreamEvent = false;
+
+    for (const line of text.split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed.startsWith("data:")) {
+        continue;
+      }
+
+      hasStreamEvent = true;
+      const payload = trimmed.slice(5).trim();
+      if (!payload || payload === "null" || payload === "[DONE]") {
+        continue;
+      }
+
+      let data: ChatStreamResponse;
+      try {
+        data = JSON.parse(payload) as ChatStreamResponse;
+      } catch {
+        continue;
+      }
+
+      if (typeof data.throttling?.requests_available === "number") {
+        this.requestsAvailable = data.throttling.requests_available;
+      }
+
+      const errorMessage =
+        typeof data.error === "string" ? data.error : data.error?.message;
+      if (errorMessage || data.detail) {
+        throw new ProviderError(errorMessage ?? data.detail ?? "Unknown error");
+      }
+
+      const part = data.response?.message;
+      if (typeof part === "string") {
+        message += part;
+      }
+    }
+
+    if (!hasStreamEvent) {
+      try {
+        const data = JSON.parse(text) as ChatStreamResponse;
+        const part = data.response?.message;
+        if (typeof part === "string") {
+          return part;
+        }
+      } catch {
+        // Ignore non-JSON response
+      }
+    }
+
+    return message;
+  }
+
+  async requestChat(
+    payload: Record<string, unknown>,
+    uiLang: Lang,
+    errorMessage: string,
+  ) {
+    const { accessToken, encryptionKey } = await this.getSession();
+    const res = await this.requestRaw(
+      "/api/v2/a-chat",
+      JSON.stringify({
+        stream: false,
+        linkify: true,
+        sia: true,
+        linkify_version: 3,
+        supported_features: [],
+        file_attachments: [],
+        request_source: "side_panel",
+        ...payload,
+        encryption: {
+          key: encryptionKey,
+        },
+      }),
+      {
+        Authorization: `Bearer ${accessToken}`,
+        "X-Opera-UI-Language": uiLang,
+        "X-Opera-Timezone": "+00:00",
+        Accept: "text/event-stream",
+      },
+    );
+    if (!this.isSuccessProviderRes(res)) {
+      throw new ProviderError(res.data ?? errorMessage);
+    }
+
+    return this.parseStreamMessage(res.data).trim();
+  }
+
   async rawTranslate(
     text: string | string[],
     lang: Lang = "en-ru",
   ): Promise<RawTranslateResponse> {
     if (Array.isArray(text)) {
       // opera aria translate doesn't have native support array translation
+      // Initialize session once before parallel requests
+      await this.getSession();
       const results = await Promise.allSettled(
         text.map((str) => {
           return this.rawTranslate(str, lang);
@@ -262,40 +445,19 @@ export default class OperaAriaProvider extends BaseProvider {
     }
 
     const { fromLang, toLang } = this.parseLang(lang);
-    const { accessToken, encryptionKey } = await this.getSession();
-
-    const res = await this.request<TranslateSuccessResponse>(
-      "/api/v1/prompts/translate",
-      JSON.stringify({
-        supported_features: ["organize_tabs"],
-        request_source: "side_panel",
-        stream: false,
-        linkify: true,
-        sia: true,
-        linkify_version: 3,
-        selected_text: text,
-        url: "google.com/",
-        encryption: {
-          key: encryptionKey,
-        },
-      }),
+    const message = await this.requestChat(
       {
-        Authorization: `Bearer ${accessToken}`,
-        "X-Opera-UI-Language": toLang,
+        query: text,
+        query_mode: "ai_prompt_translate",
       },
+      toLang,
+      "Failed to translate your text",
     );
-    if (!this.isSuccessProviderRes(res)) {
-      throw new ProviderError(res.data ?? "Failed to translate your text");
-    }
-
-    this.requestsAvailable =
-      res.data.requests_available ?? DEFAULT_REQUEST_COUNT;
 
     if (
-      res.data.message ===
-      "What language would you like me to translate it into?"
+      !message ||
+      message === "What language would you like me to translate it into?"
     ) {
-      // real message ends with \n
       throw new ProviderError(
         "Invalid target language or text language equal to target",
       );
@@ -303,12 +465,14 @@ export default class OperaAriaProvider extends BaseProvider {
 
     return {
       lang: `${fromLang}-${toLang}`,
-      translations: [res.data.message.trim()],
+      translations: [message],
     };
   }
 
   /**
-   * The total limit of characters per request is 2k chars
+   * The total limit of characters per request is 64k chars
+   *
+   * Responses may be delayed because translation is performed by a neural network
    */
   async translate(
     text: string | string[],
@@ -322,21 +486,14 @@ export default class OperaAriaProvider extends BaseProvider {
   }
 
   /**
-   * The total limit of characters per request is 2k chars
+   * The total limit of characters per request is 64k chars
+   *
+   * Responses may be delayed because language detection is performed by a neural network
    */
   async detect(text: string): Promise<DetectResponse> {
-    const { accessToken, encryptionKey } = await this.getSession();
-
-    const res = await this.request<ChatResponse>(
-      "/api/v1/a-chat",
-      JSON.stringify({
-        supported_features: ["organize_tabs", "rich_response"],
-        request_source: "side_panel",
-        stream: false,
-        linkify: true,
-        sia: true,
-        linkify_version: 3,
-        // few-shot prompting
+    // few-shot prompting
+    const lang = await this.requestChat(
+      {
         query: `You are a professional Language detector. Your task is to understand the language of the text. You MUST only respond with the language code in the iso 6391 format.
 text: Добро пожаловать на мой веб-сайт
 output: ru
@@ -355,23 +512,14 @@ output: vi
 
 text: ${text}
 output: `,
-        encryption: {
-          key: encryptionKey,
-        },
-      }),
-      {
-        "X-Opera-UI-Language": "en",
-        Authorization: `Bearer ${accessToken}`,
       },
+      "en",
+      "Failed to detect language",
     );
-    if (!this.isSuccessProviderRes(res)) {
-      throw new ProviderError(res.data ?? "Failed to detect language");
+    if (!lang) {
+      throw new ProviderError("Failed to detect language");
     }
 
-    this.requestsAvailable =
-      res.data.requests_available ?? DEFAULT_REQUEST_COUNT;
-
-    const lang = res.data.message.trim();
     return {
       lang,
       score: null,
